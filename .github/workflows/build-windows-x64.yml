@@ -3,6 +3,8 @@ name: Windows x64 Release Build
 on:
   workflow_dispatch:
   push:
+    branches:
+      - "**"
     tags:
       - "v*"
 
@@ -58,6 +60,28 @@ jobs:
         shell: pwsh
         run: |
           haxelib run lime build Project.hxp windows -D final
+
+      - name: Prepare standalone main executable release asset
+        shell: pwsh
+        run: |
+          $binDir = "export/final/windows/bin"
+          $exe = Get-ChildItem -Path $binDir -Filter "*.exe" -File |
+            Where-Object { $_.Name -ieq "Vs Sonic.exe" } |
+            Select-Object -First 1
+
+          if (-not $exe) {
+            $executables = @(Get-ChildItem -Path $binDir -Filter "*.exe" -File)
+            if ($executables.Count -eq 1) {
+              $exe = $executables[0]
+            }
+          }
+
+          if (-not $exe) {
+            throw "Could not identify the main game executable in $binDir."
+          }
+
+          Copy-Item $exe.FullName "Vs-Sonic-Windows-x64.exe" -Force
+          Write-Host "Prepared release executable from $($exe.FullName)"
 
       - name: Upload Windows x64 build artifact
         uses: actions/upload-artifact@v4
@@ -124,7 +148,9 @@ jobs:
           body: |
             ## How to install
 
-            The Windows x64 download is split into two files because GitHub limits each release asset to less than 2 GiB. You must download **both** parts and join them before extracting.
+            The main game executable is also attached separately as `Vs-Sonic-Windows-x64.exe`. For a working installation, download and extract the full ZIP because the game needs its accompanying runtime files and assets.
+
+            The full Windows x64 package is split into two files because GitHub limits each release asset to less than 2 GiB. You must download **both** parts and join them before extracting.
 
             1. Download `Vs-Sonic-Windows-x64.zip.part1` and `Vs-Sonic-Windows-x64.zip.part2` from the Assets section below.
             2. Put both files in the same folder. Do not rename either file.
@@ -138,6 +164,7 @@ jobs:
 
             **Important:** Do not try to extract the `.part1` or `.part2` files individually. They are pieces of one ZIP archive.
           files: |
+            Vs-Sonic-Windows-x64.exe
             Vs-Sonic-Windows-x64.zip.part1
             Vs-Sonic-Windows-x64.zip.part2
           fail_on_unmatched_files: true
