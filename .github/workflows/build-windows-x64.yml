@@ -45,7 +45,14 @@ jobs:
       - name: Install project dependencies
         shell: pwsh
         run: |
-          haxelib run hmm install
+          haxelib run hmm install *> hmm-install.log
+          $installExitCode = $LASTEXITCODE
+          if ($installExitCode -ne 0) {
+            Write-Host "Dependency installation failed. Last 200 log lines:"
+            Get-Content hmm-install.log -Tail 200
+            exit $installExitCode
+          }
+          Write-Host "Project dependencies installed successfully. Verbose download output was suppressed."
 
       - name: Build Windows x64 release
         shell: pwsh
