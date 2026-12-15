@@ -115,13 +115,21 @@ jobs:
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           body: |
-            The Windows x64 ZIP is split into two parts to comply with GitHub's 2 GiB per-file upload limit.
+            ## How to install
 
-            Download both part files into the same folder, then combine them in Command Prompt with:
+            The Windows x64 download is split into two files because GitHub limits each release asset to less than 2 GiB. You must download **both** parts and join them before extracting.
 
-            `copy /b Vs-Sonic-Windows-x64.zip.part1+Vs-Sonic-Windows-x64.zip.part2 Vs-Sonic-Windows-x64.zip`
+            1. Download `Vs-Sonic-Windows-x64.zip.part1` and `Vs-Sonic-Windows-x64.zip.part2` from the Assets section below.
+            2. Put both files in the same folder. Do not rename either file.
+            3. Open that folder in File Explorer, click the address bar, type `cmd`, and press Enter.
+            4. In the Command Prompt window that opens, run:
 
-            Extract the reconstructed ZIP normally.
+               `copy /b Vs-Sonic-Windows-x64.zip.part1+Vs-Sonic-Windows-x64.zip.part2 Vs-Sonic-Windows-x64.zip`
+
+            5. Wait for the message `1 file(s) copied.`. You should now have `Vs-Sonic-Windows-x64.zip` in that folder.
+            6. Extract `Vs-Sonic-Windows-x64.zip` (right-click > Extract All), then run the game from the extracted folder.
+
+            **Important:** Do not try to extract the `.part1` or `.part2` files individually. They are pieces of one ZIP archive.
           files: |
             Vs-Sonic-Windows-x64.zip.part1
             Vs-Sonic-Windows-x64.zip.part2
