@@ -24,6 +24,13 @@ jobs:
         with:
           haxe-version: "4.3.7"
 
+      - name: Set HAXEPATH
+        shell: pwsh
+        run: |
+          $haxePath = Split-Path (Get-Command haxe).Source
+          "HAXEPATH=$haxePath" >> $env:GITHUB_ENV
+          "Haxe executable directory: $haxePath"
+
       - name: Set up Haxelib
         shell: pwsh
         run: |
