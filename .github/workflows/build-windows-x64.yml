@@ -1,0 +1,54 @@
+name: Windows x64 Release Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: "4.3.7"
+
+      - name: Set up Haxelib
+        shell: pwsh
+        run: |
+          haxelib setup "$env:USERPROFILE/haxelib"
+
+      - name: Install HMM
+        shell: pwsh
+        run: |
+          haxelib install hmm --quiet
+          haxelib run hmm setup
+
+      - name: Install project dependencies
+        shell: pwsh
+        run: |
+          haxelib run hmm install
+
+      - name: Build Windows x64 release
+        shell: pwsh
+        run: |
+          haxelib run lime build Project.hxp windows -D final
+
+      - name: Upload Windows x64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vs-Sonic-Windows-x64-Release
+          path: export/final/windows/bin/
+          if-no-files-found: error
+          compression-level: 6
