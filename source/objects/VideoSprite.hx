@@ -98,9 +98,6 @@ class VideoSprite extends FlxSpriteGroup
 		#if switch
 		if (autoDestroy)
 			_endCallbacks.push(onVideoComplete);
-		#else
-		if (autoDestroy)
-			video.bitmap.onEndReached.add(onVideoComplete, true, -10);
 		#end
 
 		pieTrack = new FlxSprite(0, 0);
@@ -239,6 +236,11 @@ class VideoSprite extends FlxSpriteGroup
 			final success = video.load(videoPath, loadArgs);
 			if (success)
 			{
+				// hxvlc may not create the bitmap until load() has been called.
+				// Register completion only after the backend has supplied it.
+				if (autoDestroyOnComplete && video.bitmap != null)
+					video.bitmap.onEndReached.add(onVideoComplete, true, -10);
+
 				if (video.bitmap != null && FlxG.sound.music != null)
 					video.bitmap.rate = FlxG.sound.music.pitch;
 			}
@@ -351,7 +353,8 @@ class VideoSprite extends FlxSpriteGroup
 		#if switch
 		_endCallbacks.push(callback);
 		#else
-		video.bitmap.onEndReached.add(callback, true);
+		if (video.bitmap != null)
+			video.bitmap.onEndReached.add(callback, true);
 		#end
 		return this;
 	}
@@ -361,7 +364,8 @@ class VideoSprite extends FlxSpriteGroup
 		#if switch
 		_formatCallbacks.push(callback);
 		#else
-		video.bitmap.onOpening.add(callback, true);
+		if (video.bitmap != null)
+			video.bitmap.onOpening.add(callback, true);
 		#end
 		return this;
 	}
@@ -371,19 +375,32 @@ class VideoSprite extends FlxSpriteGroup
 		#if switch
 		_formatCallbacks.push(callback);
 		#else
-		video.bitmap.onFormatSetup.add(callback, true);
+		if (video.bitmap != null)
+			video.bitmap.onFormatSetup.add(callback, true);
 		#end
 		return this;
 	}
 
 	public function onEnd(func:Void->Void, once:Bool = false, priority:Int = 0):Void
-		#if switch _endCallbacks.push(func); #else video.bitmap.onEndReached.add(func, once, priority); #end
+		#if switch
+		_endCallbacks.push(func);
+		#elseif (VIDEOS_ALLOWED)
+		if (video.bitmap != null) video.bitmap.onEndReached.add(func, once, priority);
+		#end
 
 	public function onStartEvent(func:Void->Void, once:Bool = false, priority:Int = 0):Void
-		#if switch _formatCallbacks.push(func); #else video.bitmap.onOpening.add(func, once, priority); #end
+		#if switch
+		_formatCallbacks.push(func);
+		#elseif (VIDEOS_ALLOWED)
+		if (video.bitmap != null) video.bitmap.onOpening.add(func, once, priority);
+		#end
 
 	public function onFormatEvent(func:Void->Void, once:Bool = false, priority:Int = 0):Void
-		#if switch _formatCallbacks.push(func); #else video.bitmap.onFormatSetup.add(func, once, priority); #end
+		#if switch
+		_formatCallbacks.push(func);
+		#elseif (VIDEOS_ALLOWED)
+		if (video.bitmap != null) video.bitmap.onFormatSetup.add(func, once, priority);
+		#end
 
 	public function setTime(time:Float):Void
 	{
