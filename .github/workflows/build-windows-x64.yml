@@ -7,7 +7,7 @@ on:
       - "v*"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -52,10 +52,25 @@ jobs:
         run: |
           haxelib run lime build Project.hxp windows -D final
 
-      - name: Upload Windows x64 build
+      - name: Upload Windows x64 build artifact
         uses: actions/upload-artifact@v4
         with:
           name: Vs-Sonic-Windows-x64-Release
           path: export/final/windows/bin/
           if-no-files-found: error
           compression-level: 6
+
+      - name: Package release ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "export/final/windows/bin/*" -DestinationPath "Vs-Sonic-Windows-x64.zip" -CompressionLevel Optimal
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ github.ref_type == 'tag' && github.ref_name || format('Windows x64 Build {0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: Vs-Sonic-Windows-x64.zip
+          fail_on_unmatched_files: true
