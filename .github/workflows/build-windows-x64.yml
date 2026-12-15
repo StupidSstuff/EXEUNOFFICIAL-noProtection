@@ -80,7 +80,7 @@ jobs:
             throw "Could not identify the main game executable in $binDir."
           }
 
-          Copy-Item $exe.FullName "Vs-Sonic-Windows-x64.exe" -Force
+          Copy-Item $exe.FullName "Vs Sonic.exe" -Force
           Write-Host "Prepared release executable from $($exe.FullName)"
 
       - name: Upload Windows x64 build artifact
@@ -148,7 +148,7 @@ jobs:
           body: |
             ## How to install
 
-            The main game executable is also attached separately as `Vs-Sonic-Windows-x64.exe`. For a working installation, download and extract the full ZIP because the game needs its accompanying runtime files and assets.
+            The main game executable is also attached separately as `Vs Sonic.exe`. For a working installation, download and extract the full ZIP because the game needs its accompanying runtime files and assets.
 
             The full Windows x64 package is split into two files because GitHub limits each release asset to less than 2 GiB. You must download **both** parts and join them before extracting.
 
@@ -164,7 +164,7 @@ jobs:
 
             **Important:** Do not try to extract the `.part1` or `.part2` files individually. They are pieces of one ZIP archive.
           files: |
-            Vs-Sonic-Windows-x64.exe
+            Vs Sonic.exe
             Vs-Sonic-Windows-x64.zip.part1
             Vs-Sonic-Windows-x64.zip.part2
           fail_on_unmatched_files: true
