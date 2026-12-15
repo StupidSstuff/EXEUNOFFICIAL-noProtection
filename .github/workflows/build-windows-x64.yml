@@ -65,6 +65,48 @@ jobs:
         run: |
           Compress-Archive -Path "export/final/windows/bin/*" -DestinationPath "Vs-Sonic-Windows-x64.zip" -CompressionLevel Optimal
 
+      - name: Split release ZIP into exactly two parts
+        shell: pwsh
+        run: |
+          $sourcePath = "Vs-Sonic-Windows-x64.zip"
+          $maxPartSize = 2147483647
+          $bufferSize = 8MB
+          $totalSize = (Get-Item $sourcePath).Length
+          $part1Size = [long][Math]::Ceiling($totalSize / 2.0)
+          $part2Size = $totalSize - $part1Size
+
+          if ($part1Size -gt $maxPartSize -or $part2Size -gt $maxPartSize) {
+            throw "The ZIP is too large to fit into two GitHub release assets under the 2 GiB per-file limit. ZIP size: $totalSize bytes."
+          }
+
+          $inputStream = [System.IO.File]::OpenRead($sourcePath)
+          try {
+            foreach ($part in @(
+              @{ Path = "Vs-Sonic-Windows-x64.zip.part1"; Size = $part1Size },
+              @{ Path = "Vs-Sonic-Windows-x64.zip.part2"; Size = $part2Size }
+            )) {
+              $outputStream = [System.IO.File]::Create($part.Path)
+              try {
+                $remaining = [long]$part.Size
+                $buffer = New-Object byte[] $bufferSize
+                while ($remaining -gt 0) {
+                  $bytesToRead = [int][Math]::Min([long]$buffer.Length, $remaining)
+                  $bytesRead = $inputStream.Read($buffer, 0, $bytesToRead)
+                  if ($bytesRead -le 0) { throw "Unexpected end of ZIP while splitting." }
+                  $outputStream.Write($buffer, 0, $bytesRead)
+                  $remaining -= $bytesRead
+                }
+              }
+              finally {
+                $outputStream.Dispose()
+              }
+              Write-Host "Created $($part.Path): $($part.Size) bytes"
+            }
+          }
+          finally {
+            $inputStream.Dispose()
+          }
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -72,5 +114,15 @@ jobs:
           name: ${{ github.ref_type == 'tag' && github.ref_name || format('Windows x64 Build {0}', github.run_number) }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
-          files: Vs-Sonic-Windows-x64.zip
+          body: |
+            The Windows x64 ZIP is split into two parts to comply with GitHub's 2 GiB per-file upload limit.
+
+            Download both part files into the same folder, then combine them in Command Prompt with:
+
+            `copy /b Vs-Sonic-Windows-x64.zip.part1+Vs-Sonic-Windows-x64.zip.part2 Vs-Sonic-Windows-x64.zip`
+
+            Extract the reconstructed ZIP normally.
+          files: |
+            Vs-Sonic-Windows-x64.zip.part1
+            Vs-Sonic-Windows-x64.zip.part2
           fail_on_unmatched_files: true
