@@ -38,7 +38,7 @@ class VideoSprite extends FlxSpriteGroup
 	public var isStateAffected(default, set):Bool = true;
 	public var autoDestroyOnComplete:Bool = true;
 
-	public var canSkip:Bool = false; // Deprecated?
+	public var canSkip:Bool = false;
 	public var skipHold:Float = 0;
 	public var skipNeed:Float = 1.5;
 	public var pie:FlxSprite;
@@ -530,7 +530,7 @@ class VideoSprite extends FlxSpriteGroup
 	{
 		if ((PlayState.instance != null && !PlayState.instance.paused || PlayState.instance == null) && FlxG.autoPause && wasPlayingBeforeFocusLost)
 		{
-			resume(); // sure???????'
+			resume();
 		}
 	}
 
@@ -559,7 +559,7 @@ class VideoSprite extends FlxSpriteGroup
 			}
 		}
 
-		if(canSkip) 
+		if(canSkip)
 		{
 			if ((FlxG.keys.pressed.SPACE #if mobile || PlayState.instance?.pressHolding #end) && skipKeyReleasedOnce)
 			{
@@ -595,10 +595,6 @@ class VideoSprite extends FlxSpriteGroup
 
 	override public function destroy():Void
 	{
-		#if !switch
-		final player = video?.bitmap;
-		#end
-
 		#if switch
 		if (video != null)
 		{
@@ -628,15 +624,9 @@ class VideoSprite extends FlxSpriteGroup
 		}
 		#end
 
+		// FlxVideoSprite.destroy() owns disposal of its bitmap/backend.
+		// Do not access hxvlc's private LibVLC implementation fields here.
 		super.destroy();
-
-		#if !switch
-		if (player != null)
-		{
-			@:privateAccess player.videoOutput = null;
-			@:privateAccess player.mediaEvents = null;
-		}
-		#end
 	}
 }
 #end
