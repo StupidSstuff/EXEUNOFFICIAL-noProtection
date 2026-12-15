@@ -305,7 +305,7 @@ class Project extends HXProject
                 addAssetRecursive("contents_file", "contents", false, ["*"], []);
 
             if (FileSystem.exists("embedded_contents_file") && !isSwitch())
-                addAssetRecursive("embedded_contents_file", "contents", defines.exists("final") || isMobile(), ["*"], []);
+                addAssetRecursive("embedded_contents_file", "contents", false, ["*"], []);
         }
 
         if (FileSystem.exists("psych-ui"))
