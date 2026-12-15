@@ -333,12 +333,6 @@ class Main extends Sprite
 			}
 			return font;
 		};
-
-		#if final
-		final cheatCheckTimer = new haxe.Timer(1000);
-        cheatCheckTimer.run = () -> backend.AntiCheat.checkDebugger();
-		#end
-
 		fpsVar = new FPSCounter(10, 3, 0xFFFFFF);
 		fpsVar.visible = false;
 		addChild(fpsVar);
