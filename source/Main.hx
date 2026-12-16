@@ -105,7 +105,7 @@ class Main extends Sprite
 			final logDir = Path.join([Path.directory(Sys.programPath()), "logs"]);
 			if (!FileSystem.exists(logDir)) FileSystem.createDirectory(logDir);
 			final log = File.append(Path.join([logDir, "startup.log"]), false);
-			log.writeString(Date.now().toString() + " | " + message + "\\n");
+			log.writeString(Date.now().toString() + " | " + message + "\n");
 			log.close();
 		}
 		catch (e:Dynamic)
