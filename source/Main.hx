@@ -12,6 +12,10 @@ import flixel.graphics.FlxGraphic;
 import flixel.input.keyboard.FlxKey;
 
 import haxe.io.Path;
+#if sys
+import sys.FileSystem;
+import sys.io.File;
+#end
 
 import openfl.Assets;
 import openfl.Lib;
@@ -91,10 +95,23 @@ class Main extends Sprite
 	}
 
 
-	inline static function boot(message:String):Void
+	public static function boot(message:String):Void
 	{
 		#if switch
 		backend.SwitchStorage.bootLog(message);
+		#elseif sys
+		try
+		{
+			final logDir = Path.join([Path.directory(Sys.programPath()), "logs"]);
+			if (!FileSystem.exists(logDir)) FileSystem.createDirectory(logDir);
+			final log = File.append(Path.join([logDir, "startup.log"]), false);
+			log.writeString(Date.now().toString() + " | " + message + "\\n");
+			log.close();
+		}
+		catch (e:Dynamic)
+		{
+			Sys.println("Startup log write failed: " + Std.string(e));
+		}
 		#end
 	}
 
