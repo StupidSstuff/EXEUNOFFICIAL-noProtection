@@ -46,7 +46,6 @@ class EXETitle extends MusicBeatState
 	var whiteBG:FlxSprite;
 	var parallaxArrow:FlxSprite;
 	var playedIntro:Bool = false;
-	var startupVideoUpdateLogged:Bool = false;
 
 	var canStart:Bool = false;
 
@@ -59,14 +58,10 @@ class EXETitle extends MusicBeatState
 
 	override function create():Void
 	{
-		Main.boot('EXETitle.create entered');
 		Paths.clearStoredMemory();
-		Main.boot('EXETitle memory cleared');
 		Paths.clearUnusedMemory();
 		
-		Main.boot('EXETitle before menu music');
 		if(FlxG.sound.music == null) FlxG.sound.playMusic(Assets.getSound('assets/exe/music/menu.ogg'), 0);
-		Main.boot('EXETitle menu music ready');
 
 		if (FlxG.save.data.burningBot == true)
 		{
@@ -110,18 +105,13 @@ class EXETitle extends MusicBeatState
 			return;
 		}
 
-		Main.boot('EXETitle before intro selection; initialized=' + initialized);
 		if (!initialized)
 		{
 			Main.fpsVar.visible = false;
 			if(FlxG.save.data.firstBoot == null) 
-			{
-				Main.boot('EXETitle showing warning screen');
 				playWarningScreen();
-			}
 			else
 			{
-				Main.boot('EXETitle starting introexe video');
 				playVideo('introexe');
 				videoPlaying = true;
 			}
@@ -138,12 +128,9 @@ class EXETitle extends MusicBeatState
 		try { unlocked = cast (save.data.songs ?? []); } catch(e:Dynamic) { trace("Error loading unlocked songs: " + e); }
 		parallaxUnlocked = backend.SongProgress.soundTestComplete();
 
-		Main.boot('EXETitle before super.create');
 		super.create();
-		Main.boot('EXETitle super.create completed');
 
 		backend.MasterAccess.init();
-		Main.boot('EXETitle MasterAccess initialized');
 	}
 
 	var warningText:FlxText;
@@ -175,13 +162,11 @@ class EXETitle extends MusicBeatState
 
 	function playVideo(vid:String, ?byAfk:Bool = false)
 	{
-		Main.boot('EXETitle playVideo requested: ' + vid);
 		video?.destroy();
 
 		videoKey = vid;
 		video = new VideoSprite();
-		final loaded:Bool = video.loadVideo(Paths.video(vid));
-		Main.boot('EXETitle video load result for ' + vid + ': ' + loaded);
+		video.loadVideo(Paths.video(vid));
 		video.onEnd(()->{
 			onVideoEnd(byAfk);
 		});
@@ -412,20 +397,14 @@ class EXETitle extends MusicBeatState
 	{
 		final gamepad:FlxGamepad = FlxG.gamepads.lastActive;
 		
+		#if !final
 		if (videoPlaying)
 		{
-			if (!startupVideoUpdateLogged) Main.boot('EXETitle before first video update');
-			#if !final
 			if (videoKey != 'introexe' && (controls.ACCEPT #if mobile || shortPress #end || (gamepad != null && gamepad.justPressed.START #if switch || gamepad.justPressed.B #end))) video?.setVideoPercent(1);
-			#end
 			super.update(elapsed);
-			if (!startupVideoUpdateLogged)
-			{
-				Main.boot('EXETitle first video update completed');
-				startupVideoUpdateLogged = true;
-			}
 			return;
 		}
+		#end
 
 		if (FlxG.sound.music != null)
 			Conductor.songPosition = FlxG.sound.music.time;
