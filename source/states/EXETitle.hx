@@ -411,14 +411,14 @@ class EXETitle extends MusicBeatState
 	{
 		final gamepad:FlxGamepad = FlxG.gamepads.lastActive;
 		
-		#if !final
 		if (videoPlaying)
 		{
+			#if !final
 			if (videoKey != 'introexe' && (controls.ACCEPT #if mobile || shortPress #end || (gamepad != null && gamepad.justPressed.START #if switch || gamepad.justPressed.B #end))) video?.setVideoPercent(1);
+			#end
 			super.update(elapsed);
 			return;
 		}
-		#end
 
 		if (FlxG.sound.music != null)
 			Conductor.songPosition = FlxG.sound.music.time;
