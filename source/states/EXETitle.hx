@@ -58,10 +58,14 @@ class EXETitle extends MusicBeatState
 
 	override function create():Void
 	{
+		Main.boot('EXETitle.create entered');
 		Paths.clearStoredMemory();
+		Main.boot('EXETitle memory cleared');
 		Paths.clearUnusedMemory();
 		
+		Main.boot('EXETitle before menu music');
 		if(FlxG.sound.music == null) FlxG.sound.playMusic(Assets.getSound('assets/exe/music/menu.ogg'), 0);
+		Main.boot('EXETitle menu music ready');
 
 		if (FlxG.save.data.burningBot == true)
 		{
@@ -105,13 +109,18 @@ class EXETitle extends MusicBeatState
 			return;
 		}
 
+		Main.boot('EXETitle before intro selection; initialized=' + initialized);
 		if (!initialized)
 		{
 			Main.fpsVar.visible = false;
 			if(FlxG.save.data.firstBoot == null) 
+			{
+				Main.boot('EXETitle showing warning screen');
 				playWarningScreen();
+			}
 			else
 			{
+				Main.boot('EXETitle starting introexe video');
 				playVideo('introexe');
 				videoPlaying = true;
 			}
@@ -128,9 +137,12 @@ class EXETitle extends MusicBeatState
 		try { unlocked = cast (save.data.songs ?? []); } catch(e:Dynamic) { trace("Error loading unlocked songs: " + e); }
 		parallaxUnlocked = backend.SongProgress.soundTestComplete();
 
+		Main.boot('EXETitle before super.create');
 		super.create();
+		Main.boot('EXETitle super.create completed');
 
 		backend.MasterAccess.init();
+		Main.boot('EXETitle MasterAccess initialized');
 	}
 
 	var warningText:FlxText;
@@ -162,11 +174,13 @@ class EXETitle extends MusicBeatState
 
 	function playVideo(vid:String, ?byAfk:Bool = false)
 	{
+		Main.boot('EXETitle playVideo requested: ' + vid);
 		video?.destroy();
 
 		videoKey = vid;
 		video = new VideoSprite();
-		video.loadVideo(Paths.video(vid));
+		final loaded:Bool = video.loadVideo(Paths.video(vid));
+		Main.boot('EXETitle video load result for ' + vid + ': ' + loaded);
 		video.onEnd(()->{
 			onVideoEnd(byAfk);
 		});
