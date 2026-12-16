@@ -631,11 +631,6 @@ class VideoSprite extends FlxSpriteGroup
 		super.destroy();
 
 		#if !switch
-		if (player != null)
-		{
-			@:privateAccess player.videoOutput = null;
-			@:privateAccess player.mediaEvents = null;
-		}
 		#end
 	}
 }
