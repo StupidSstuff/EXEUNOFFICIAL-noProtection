@@ -46,6 +46,7 @@ class EXETitle extends MusicBeatState
 	var whiteBG:FlxSprite;
 	var parallaxArrow:FlxSprite;
 	var playedIntro:Bool = false;
+	var startupVideoUpdateLogged:Bool = false;
 
 	var canStart:Bool = false;
 
@@ -413,10 +414,16 @@ class EXETitle extends MusicBeatState
 		
 		if (videoPlaying)
 		{
+			if (!startupVideoUpdateLogged) Main.boot('EXETitle before first video update');
 			#if !final
 			if (videoKey != 'introexe' && (controls.ACCEPT #if mobile || shortPress #end || (gamepad != null && gamepad.justPressed.START #if switch || gamepad.justPressed.B #end))) video?.setVideoPercent(1);
 			#end
 			super.update(elapsed);
+			if (!startupVideoUpdateLogged)
+			{
+				Main.boot('EXETitle first video update completed');
+				startupVideoUpdateLogged = true;
+			}
 			return;
 		}
 
