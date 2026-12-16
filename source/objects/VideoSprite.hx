@@ -38,7 +38,7 @@ class VideoSprite extends FlxSpriteGroup
 	public var isStateAffected(default, set):Bool = true;
 	public var autoDestroyOnComplete:Bool = true;
 
-	public var canSkip:Bool = false;
+	public var canSkip:Bool = false; // Deprecated?
 	public var skipHold:Float = 0;
 	public var skipNeed:Float = 1.5;
 	public var pie:FlxSprite;
@@ -60,10 +60,6 @@ class VideoSprite extends FlxSpriteGroup
 	private var _shouldBePlaying:Bool = false;
 	private var _isLooped:Bool = false;
 	private var _preloadKey:String = null;
-	private var _pendingEndCallbacks:Array<{callback:Void->Void, once:Bool, priority:Int}> = [];
-	private var _pendingStartCallbacks:Array<{callback:Void->Void, once:Bool, priority:Int}> = [];
-	private var _pendingFormatCallbacks:Array<{callback:Void->Void, once:Bool, priority:Int}> = [];
-	private var _bitmapCallbacksReady:Bool = false;
 
 	#if switch
 	var _endCallbacks:Array<Void->Void> = [];
@@ -102,6 +98,9 @@ class VideoSprite extends FlxSpriteGroup
 		#if switch
 		if (autoDestroy)
 			_endCallbacks.push(onVideoComplete);
+		#else
+		if (autoDestroy)
+			video.bitmap.onEndReached.add(onVideoComplete, true, -10);
 		#end
 
 		pieTrack = new FlxSprite(0, 0);
@@ -240,8 +239,8 @@ class VideoSprite extends FlxSpriteGroup
 			final success = video.load(videoPath, loadArgs);
 			if (success)
 			{
-				// hxvlc can initialize its bitmap asynchronously after load() returns.
-				attachBitmapCallbacks();
+				if (video.bitmap != null && FlxG.sound.music != null)
+					video.bitmap.rate = FlxG.sound.music.pitch;
 			}
 			#end
 
@@ -352,8 +351,7 @@ class VideoSprite extends FlxSpriteGroup
 		#if switch
 		_endCallbacks.push(callback);
 		#else
-		_pendingEndCallbacks.push({callback: callback, once: true, priority: 0});
-		attachBitmapCallbacks();
+		video.bitmap.onEndReached.add(callback, true);
 		#end
 		return this;
 	}
@@ -363,8 +361,7 @@ class VideoSprite extends FlxSpriteGroup
 		#if switch
 		_formatCallbacks.push(callback);
 		#else
-		_pendingStartCallbacks.push({callback: callback, once: true, priority: 0});
-		attachBitmapCallbacks();
+		video.bitmap.onOpening.add(callback, true);
 		#end
 		return this;
 	}
@@ -374,35 +371,19 @@ class VideoSprite extends FlxSpriteGroup
 		#if switch
 		_formatCallbacks.push(callback);
 		#else
-		_pendingFormatCallbacks.push({callback: callback, once: true, priority: 0});
-		attachBitmapCallbacks();
+		video.bitmap.onFormatSetup.add(callback, true);
 		#end
 		return this;
 	}
 
 	public function onEnd(func:Void->Void, once:Bool = false, priority:Int = 0):Void
-		#if switch
-		_endCallbacks.push(func);
-		#elseif (VIDEOS_ALLOWED)
-		_pendingEndCallbacks.push({callback: func, once: once, priority: priority});
-		attachBitmapCallbacks();
-		#end
+		#if switch _endCallbacks.push(func); #else video.bitmap.onEndReached.add(func, once, priority); #end
 
 	public function onStartEvent(func:Void->Void, once:Bool = false, priority:Int = 0):Void
-		#if switch
-		_formatCallbacks.push(func);
-		#elseif (VIDEOS_ALLOWED)
-		_pendingStartCallbacks.push({callback: func, once: once, priority: priority});
-		attachBitmapCallbacks();
-		#end
+		#if switch _formatCallbacks.push(func); #else video.bitmap.onOpening.add(func, once, priority); #end
 
 	public function onFormatEvent(func:Void->Void, once:Bool = false, priority:Int = 0):Void
-		#if switch
-		_formatCallbacks.push(func);
-		#elseif (VIDEOS_ALLOWED)
-		_pendingFormatCallbacks.push({callback: func, once: once, priority: priority});
-		attachBitmapCallbacks();
-		#end
+		#if switch _formatCallbacks.push(func); #else video.bitmap.onFormatSetup.add(func, once, priority); #end
 
 	public function setTime(time:Float):Void
 	{
@@ -499,39 +480,6 @@ class VideoSprite extends FlxSpriteGroup
 		return video.bitmap?.isPlaying;
 		#end
 
-	private function attachBitmapCallbacks():Void
-	{
-		#if !switch
-		if (video == null || video.bitmap == null)
-			return;
-
-		if (!_bitmapCallbacksReady)
-		{
-			_bitmapCallbacksReady = true;
-			if (autoDestroyOnComplete)
-				video.bitmap.onEndReached.add(onVideoComplete, true, -10);
-			if (FlxG.sound.music != null)
-				video.bitmap.rate = FlxG.sound.music.pitch;
-			if (isStateAffected)
-			{
-				FlxG.signals.focusGained.add(onFocusGained);
-				FlxG.signals.focusLost.add(onFocusLost);
-			}
-		}
-
-		for (entry in _pendingEndCallbacks)
-			video.bitmap.onEndReached.add(entry.callback, entry.once, entry.priority);
-		for (entry in _pendingStartCallbacks)
-			video.bitmap.onOpening.add(entry.callback, entry.once, entry.priority);
-		for (entry in _pendingFormatCallbacks)
-			video.bitmap.onFormatSetup.add(entry.callback, entry.once, entry.priority);
-
-		_pendingEndCallbacks = [];
-		_pendingStartCallbacks = [];
-		_pendingFormatCallbacks = [];
-		#end
-	}
-
 	private function setupEventListeners():Void
 	{
 		#if switch
@@ -551,7 +499,10 @@ class VideoSprite extends FlxSpriteGroup
 		FlxG.signals.focusGained.remove(onFocusGained);
 		FlxG.signals.focusLost.remove(onFocusLost);
 		if (value)
-			attachBitmapCallbacks();
+		{
+			FlxG.signals.focusGained.add(onFocusGained);
+			FlxG.signals.focusLost.add(onFocusLost);
+		}
 		return value;
 	}
 
@@ -579,13 +530,12 @@ class VideoSprite extends FlxSpriteGroup
 	{
 		if ((PlayState.instance != null && !PlayState.instance.paused || PlayState.instance == null) && FlxG.autoPause && wasPlayingBeforeFocusLost)
 		{
-			resume();
+			resume(); // sure???????'
 		}
 	}
 
 	override public function update(elapsed:Float):Void
 	{
-		attachBitmapCallbacks();
 		super.update(elapsed);
 
 		#if switch
@@ -609,7 +559,7 @@ class VideoSprite extends FlxSpriteGroup
 			}
 		}
 
-		if(canSkip)
+		if(canSkip) 
 		{
 			if ((FlxG.keys.pressed.SPACE #if mobile || PlayState.instance?.pressHolding #end) && skipKeyReleasedOnce)
 			{
@@ -645,6 +595,10 @@ class VideoSprite extends FlxSpriteGroup
 
 	override public function destroy():Void
 	{
+		#if !switch
+		final player = video?.bitmap;
+		#end
+
 		#if switch
 		if (video != null)
 		{
@@ -674,9 +628,15 @@ class VideoSprite extends FlxSpriteGroup
 		}
 		#end
 
-		// FlxVideoSprite.destroy() owns disposal of its bitmap/backend.
-		// Do not access hxvlc's private LibVLC implementation fields here.
 		super.destroy();
+
+		#if !switch
+		if (player != null)
+		{
+			@:privateAccess player.videoOutput = null;
+			@:privateAccess player.mediaEvents = null;
+		}
+		#end
 	}
 }
 #end
