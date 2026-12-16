@@ -67,7 +67,7 @@ class ErrorHandledShader extends FlxShader implements IErrorHandler
 		return true;
 	}
 
-	private static function register(handler:IErrorHandler, vertexSource:String, fragmentSource:String):Void
+	public static function register(handler:IErrorHandler, vertexSource:String, fragmentSource:String):Void
 	{
 		registeredShaders.push({
 			handler: handler,
