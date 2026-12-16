@@ -2,54 +2,54 @@ package shaders;
 
 import flixel.system.FlxAssets.FlxShader;
 import flixel.addons.display.FlxRuntimeShader;
+import lime.graphics.opengl.GLProgram;
 import lime.app.Application;
-import openfl.display.Shader;
 
 class ErrorHandledShader extends FlxShader implements IErrorHandler
 {
 	public var shaderName:String = '';
 	public dynamic function onError(error:Dynamic):Void {}
-
 	public function new(?shaderName:String)
 	{
 		this.shaderName = shaderName;
 		super();
 	}
 
-	// OpenFL's fork reports shader compilation failures through a static hook
-	// rather than the removed __createGLProgram override.
-	static var _errorHookInstalled:Bool = installErrorHook();
-
-	static function installErrorHook():Bool
+	override function __createGLProgram(vertexSource:String, fragmentSource:String):GLProgram
 	{
-		Shader.onShaderError = function(errorMessage:String, shaderType:String):Void
+		try
 		{
-			ErrorHandledShader.crashSave('OpenFL ' + shaderType + ' shader', errorMessage, null);
-		};
-		return true;
+			final res = super.__createGLProgram(vertexSource, fragmentSource);
+			return res;
+		}
+		catch (error)
+		{
+			ErrorHandledShader.crashSave(this.shaderName, error, onError);
+			return null;
+		}
 	}
-
-	public static function crashSave(shaderName:String, error:Dynamic, onError:Dynamic)
+	
+	public static function crashSave(shaderName:String, error:Dynamic, onError:Dynamic) // prevent the app from dying immediately
 	{
-		if (shaderName == null) shaderName = 'unnamed';
+		if(shaderName == null) shaderName = 'unnamed';
 		var alertTitle:String = 'Error on Shader: "$shaderName"';
 
 		trace(error);
 
 		#if !debug
+		// Save a crash log on Release builds
+		var errMsg:String = "";
 		var dateNow:String = Date.now().toString().replace(" ", "_").replace(":", "'");
+
 		var crashDir:String = #if switch backend.SwitchStorage.LOGS #elseif mac backend.CoolUtil.userDataDir('crash/') #else './crash/' #end;
 		var crashLogPath:String = crashDir + 'shader_${shaderName}_${dateNow}.txt';
-		try
-		{
+		try {
 			if (!FileSystem.exists(crashDir))
 				FileSystem.createDirectory(crashDir);
 
-			File.saveContent(crashLogPath, Std.string(error));
+			File.saveContent(crashLogPath, error);
 			Application.current.window.alert('Error log saved at: $crashLogPath', alertTitle);
-		}
-		catch (e)
-		{
+		} catch (e) {
 			trace(e);
 			Application.current.window.alert('Couldn\'t save the error log, check the trace log instead.', alertTitle);
 		}
@@ -57,8 +57,7 @@ class ErrorHandledShader extends FlxShader implements IErrorHandler
 		Application.current.window.alert('Error logs aren\'t created on debug builds, check the trace log instead.', alertTitle);
 		#end
 
-		if (onError != null)
-			onError(error);
+		onError(error);
 	}
 }
 
@@ -66,11 +65,24 @@ class ErrorHandledRuntimeShader extends FlxRuntimeShader implements IErrorHandle
 {
 	public var shaderName:String = '';
 	public dynamic function onError(error:Dynamic):Void {}
-
 	public function new(?shaderName:String, ?fragmentSource:String, ?vertexSource:String)
 	{
 		this.shaderName = shaderName;
 		super(fragmentSource, vertexSource);
+	}
+
+	override function __createGLProgram(vertexSource:String, fragmentSource:String):GLProgram
+	{
+		try
+		{
+			final res = super.__createGLProgram(vertexSource, fragmentSource);
+			return res;
+		}
+		catch (error)
+		{
+			ErrorHandledShader.crashSave(this.shaderName, error, onError);
+			return null;
+		}
 	}
 }
 
