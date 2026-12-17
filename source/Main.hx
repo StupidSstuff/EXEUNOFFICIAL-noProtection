@@ -74,7 +74,7 @@ class Main extends Sprite
 	{
 		#if CRASH_HANDLER
 		backend.CrashHandler.startLogging();
-		#endif
+		#end
 		boot('static init');
 
 		#if switch
