@@ -72,6 +72,9 @@ class Main extends Sprite
 	@:noCompletion
 	private static function __init__():Void
 	{
+		#if CRASH_HANDLER
+		backend.CrashHandler.startLogging();
+		#endif
 		boot('static init');
 
 		#if switch
@@ -95,6 +98,9 @@ class Main extends Sprite
 	{
 		#if switch
 		backend.SwitchStorage.bootLog(message);
+		#end
+		#if CRASH_HANDLER
+		backend.CrashHandler.logStage(message);
 		#end
 	}
 
