@@ -306,7 +306,11 @@ class VideoSprite extends FlxSpriteGroup
 
 	public function playDelayed(delay:Float = 0):Void
 	{
-		trace('[VideoSprite] playDelayed; delay=' + delay + '; bitmap=' + #if !switch (video.bitmap == null ? 'null' : 'available') #else 'switch' #end);
+		#if !switch
+		trace('[VideoSprite] playDelayed; delay=' + delay + '; bitmap=' + (video.bitmap == null ? 'null' : 'available'));
+		#else
+		trace('[VideoSprite] playDelayed; Switch backend; delay=' + delay);
+		#end
 		_shouldBePlaying = true;
 
 		if (delay <= 0)
