@@ -70,6 +70,7 @@ class VideoSprite extends FlxSpriteGroup
 	{
 		super(x, y);
 
+		trace('[VideoSprite] constructor entered; autoDestroy=' + autoDestroy);
 		autoDestroyOnComplete = autoDestroy;
 
 		#if switch
@@ -92,15 +93,20 @@ class VideoSprite extends FlxSpriteGroup
 		};
 		#else
 		video = new FlxVideoSprite(0, 0);
+		trace('[VideoSprite] hxvlc FlxVideoSprite constructed; bitmap=' + (video.bitmap == null ? 'null' : 'available'));
 		#end
 		add(video);
+		trace('[VideoSprite] video sprite added to group');
 
 		#if switch
 		if (autoDestroy)
 			_endCallbacks.push(onVideoComplete);
 		#else
 		if (autoDestroy)
+		{
+			trace('[VideoSprite] registering auto-destroy callback; bitmap=' + (video.bitmap == null ? 'null' : 'available'));
 			video.bitmap.onEndReached.add(onVideoComplete, true, -10);
+		}
 		#end
 
 		pieTrack = new FlxSprite(0, 0);
@@ -186,6 +192,7 @@ class VideoSprite extends FlxSpriteGroup
 			return false;
 		}
 
+		trace('[VideoSprite] loadVideo requested: ' + videoPath);
 		try
 		{
 			var loadArgs:Array<String> = args?.copy() ?? [];
@@ -236,7 +243,9 @@ class VideoSprite extends FlxSpriteGroup
 			}
 			#end
 
+			trace('[VideoSprite] calling hxvlc load; path=' + videoPath + '; args=' + loadArgs.join(','));
 			final success = video.load(videoPath, loadArgs);
+			trace('[VideoSprite] hxvlc load returned=' + success + '; bitmap=' + (video.bitmap == null ? 'null' : 'available'));
 			if (success)
 			{
 				if (video.bitmap != null && FlxG.sound.music != null)
@@ -297,6 +306,7 @@ class VideoSprite extends FlxSpriteGroup
 
 	public function playDelayed(delay:Float = 0):Void
 	{
+		trace('[VideoSprite] playDelayed; delay=' + delay + '; bitmap=' + #if !switch (video.bitmap == null ? 'null' : 'available') #else 'switch' #end);
 		_shouldBePlaying = true;
 
 		if (delay <= 0)
@@ -312,6 +322,7 @@ class VideoSprite extends FlxSpriteGroup
 
 	public function play():Void
 	{
+		trace('[VideoSprite] play requested');
 		_shouldBePlaying = true;
 		initialConductTime = Conductor.songPosition;
 
@@ -369,15 +380,25 @@ class VideoSprite extends FlxSpriteGroup
 	public function onFormat(callback:Void->Void):VideoSprite
 	{
 		#if switch
+		trace('[VideoSprite] onFormat callback registered for Switch');
 		_formatCallbacks.push(callback);
 		#else
+		trace('[VideoSprite] registering onFormat callback; bitmap=' + (video.bitmap == null ? 'null' : 'available'));
 		video.bitmap.onFormatSetup.add(callback, true);
 		#end
 		return this;
 	}
 
 	public function onEnd(func:Void->Void, once:Bool = false, priority:Int = 0):Void
-		#if switch _endCallbacks.push(func); #else video.bitmap.onEndReached.add(func, once, priority); #end
+	{
+		#if switch
+		trace('[VideoSprite] onEnd callback registered for Switch');
+		_endCallbacks.push(func);
+		#else
+		trace('[VideoSprite] registering onEnd callback; bitmap=' + (video.bitmap == null ? 'null' : 'available'));
+		video.bitmap.onEndReached.add(func, once, priority);
+		#end
+	}
 
 	public function onStartEvent(func:Void->Void, once:Bool = false, priority:Int = 0):Void
 		#if switch _formatCallbacks.push(func); #else video.bitmap.onOpening.add(func, once, priority); #end
