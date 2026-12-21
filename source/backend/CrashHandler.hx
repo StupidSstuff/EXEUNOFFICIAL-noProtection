@@ -28,94 +28,17 @@ enum AudioStatus {
 
 class CrashHandler
 {
-    #if sys
-    private static var startupLogOutput:sys.io.FileOutput = null;
-    private static var previousTrace:Dynamic = null;
-    private static var loggingStarted:Bool = false;
-    #end
-
-    /**
-     * Starts a persistent log before the game framework is initialized.
-     * Each entry is flushed immediately so the last messages survive a hard crash.
-     */
-    public static function startLogging():Void
-    {
-        #if sys
-        if (loggingStarted) return;
-        loggingStarted = true;
-
-        try
-        {
-            if (!FileSystem.exists(LOGS_DIR))
-                FileSystem.createDirectory(LOGS_DIR);
-
-            startupLogOutput = File.append(LOGS_DIR + "startup.log", false);
-            appendStartupLog("INFO", "========== GAME LAUNCH ==========");
-            appendStartupLog("INFO", "Executable: " + Sys.programPath());
-            appendStartupLog("INFO", "Working directory: " + Sys.getCwd());
-            appendStartupLog("INFO", "Operating system: " + Sys.systemName());
-
-            previousTrace = haxe.Log.trace;
-            haxe.Log.trace = function(value:Dynamic, ?infos:haxe.PosInfos):Void
-            {
-                var location = infos == null ? "" : ' [${infos.fileName}:${infos.lineNumber}]';
-                appendStartupLog("TRACE", Std.string(value) + location);
-                if (previousTrace != null)
-                    previousTrace(value, infos);
-            };
-
-            appendStartupLog("INFO", "Haxe trace capture installed.");
-        }
-        catch (e:Dynamic)
-        {
-            Sys.println("[startup logger] Failed to initialize: " + Std.string(e));
-        }
-        #end
-    }
-
-    public static function logStage(message:String):Void
-    {
-        appendStartupLog("STARTUP", message);
-    }
-
-    private static function appendStartupLog(level:String, message:String):Void
-    {
-        #if sys
-        try
-        {
-            if (startupLogOutput == null)
-            {
-                if (!FileSystem.exists(LOGS_DIR))
-                    FileSystem.createDirectory(LOGS_DIR);
-                startupLogOutput = File.append(LOGS_DIR + "startup.log", false);
-            }
-
-            startupLogOutput.writeString('[' + Date.now().toString() + '] [' + level + '] ' + message + "\n");
-            startupLogOutput.flush();
-        }
-        catch (e:Dynamic)
-        {
-            Sys.println("[startup logger] " + Std.string(e));
-        }
-        #end
-    }
-
     @:unreflective
     static final LOGS_DIR = #if switch backend.SwitchStorage.LOGS #elseif mac backend.CoolUtil.userDataDir("logs/") #else "logs/" #end;
     
     public static function init():Void
     {
-        startLogging();
-        logStage("CrashHandler.init entered");
         try {
             openfl.Lib.current.loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onUncaughtError);
-            logStage("OpenFL uncaught-error listener installed");
             #if cpp
             untyped __global__.__hxcpp_set_critical_error_handler(onError);
-            logStage("HXCPP critical-error handler installed");
             #elseif hl
             hl.Api.setErrorHandler(onError);
-            logStage("HashLink error handler installed");
             #end
             #if sys
             openfl.display.Shader.onShaderError = onShaderError;
@@ -251,7 +174,6 @@ class CrashHandler
     private static function handleCrash(message:String, stack:String):Void
     {
         var fullError = 'CRASH DETAILS:\n$message\n\nSTACK TRACE:\n$stack';
-        appendStartupLog("CRASH", fullError);
         
         #if sys
         saveCrashLog(fullError);
