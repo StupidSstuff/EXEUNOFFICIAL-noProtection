@@ -58,9 +58,7 @@ class EXETitle extends MusicBeatState
 
 	override function create():Void
 	{
-		trace('[EXETitle] create entered');
 		Paths.clearStoredMemory();
-		trace('[EXETitle] stored memory cleared');
 		Paths.clearUnusedMemory();
 		
 		if(FlxG.sound.music == null) FlxG.sound.playMusic(Assets.getSound('assets/exe/music/menu.ogg'), 0);
@@ -130,13 +128,9 @@ class EXETitle extends MusicBeatState
 		try { unlocked = cast (save.data.songs ?? []); } catch(e:Dynamic) { trace("Error loading unlocked songs: " + e); }
 		parallaxUnlocked = backend.SongProgress.soundTestComplete();
 
-		trace('[EXETitle] calling super.create');
 		super.create();
-		trace('[EXETitle] super.create returned');
 
-		trace('[EXETitle] initializing MasterAccess');
 		backend.MasterAccess.init();
-		trace('[EXETitle] MasterAccess.init returned');
 	}
 
 	var warningText:FlxText;
@@ -168,34 +162,22 @@ class EXETitle extends MusicBeatState
 
 	function playVideo(vid:String, ?byAfk:Bool = false)
 	{
-		trace('[EXETitle] playVideo requested: ' + vid + '; byAfk=' + byAfk);
 		video?.destroy();
 
 		videoKey = vid;
 		video = new VideoSprite();
-		final videoPath = Paths.video(vid);
-		trace('[EXETitle] resolved video path: ' + videoPath);
-		final loaded = video.loadVideo(videoPath);
-		trace('[EXETitle] loadVideo returned: ' + loaded);
-		video.onEnd(() -> {
-			trace('[EXETitle] video end callback fired: ' + vid);
+		video.loadVideo(Paths.video(vid));
+		video.onEnd(()->{
 			onVideoEnd(byAfk);
 		});
 		video.onFormat(() -> {
-			trace('[EXETitle] video format callback fired: ' + vid);
 			video.setGraphicSize(FlxG.width, FlxG.height);
-			trace('[EXETitle] video resized; centering video');
 			video.video.screenCenter();
-			trace('[EXETitle] video centered');
 		});
-		trace('[EXETitle] calling playDelayed');
 		video.playDelayed();
-		trace('[EXETitle] playDelayed returned; adding video to state');
 		add(video);
-		trace('[EXETitle] video added to state');
-
+		
 		videoPlaying = true;
-		trace('[EXETitle] videoPlaying set true');
 	}
 
 	var transitioning:Bool = false;
