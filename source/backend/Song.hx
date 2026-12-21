@@ -151,6 +151,17 @@ class Song
 		trace(_lastPath);
 
 		rawData = Paths.getContent(_lastPath);
+
+		final rawProtected = ProtectedSongsChart.getSongRaw(formattedFolder, formattedSong);
+		if (rawProtected != null)
+		{
+			if (ProtectedSongsChart.isTampered(formattedFolder, formattedSong, _lastPath))
+			{
+				trace('Chart $formattedFolder/$formattedSong has been modified! Using protected version.');
+				rawData = rawProtected;
+			}
+		}
+
 		return rawData != null ? parseJSON(rawData, jsonInput) : null;
 	}
 
